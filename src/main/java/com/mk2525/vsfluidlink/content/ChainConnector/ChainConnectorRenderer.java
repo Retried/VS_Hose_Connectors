@@ -2,14 +2,15 @@ package com.mk2525.vsfluidlink.content.ChainConnector;
 
 import com.mk2525.vsfluidlink.util.ConnectorOrientation;
 
+import com.mk2525.vsfluidlink.util.RenderMath;
 import com.mk2525.vsfluidlink.util.VSLinkUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
-import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SuperByteBuffer;
+import com.simibubi.create.foundation.render.CachedBufferer;
+import com.simibubi.create.foundation.render.SuperByteBuffer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
+import com.mojang.math.Matrix4f;
 import org.joml.Vector3f;
 
 public class ChainConnectorRenderer extends KineticBlockEntityRenderer<ChainConnectorBlockEntity> {
@@ -40,7 +41,7 @@ public class ChainConnectorRenderer extends KineticBlockEntityRenderer<ChainConn
         }
 
         BlockState shaftState = getRenderedBlockState(be);
-        SuperByteBuffer shaftBuffer = CachedBuffers.block(shaftState);
+        SuperByteBuffer shaftBuffer = CachedBufferer.block(shaftState);
         standardKineticRotationTransform(shaftBuffer, be, light).renderInto(poseStack, bufferSource.getBuffer(RenderType.solid()));
 
         BlockPos selfPos = be.getBlockPos();
@@ -48,6 +49,7 @@ public class ChainConnectorRenderer extends KineticBlockEntityRenderer<ChainConn
         if (targetPos == null) {
             return;
         }
+        if (be.getLevel().getBlockEntity(targetPos) == null) return; // The other end is not loaded yet
 
         if (selfPos.getX() > targetPos.getX()
                 || (selfPos.getX() == targetPos.getX() && selfPos.getY() > targetPos.getY())
@@ -71,7 +73,7 @@ public class ChainConnectorRenderer extends KineticBlockEntityRenderer<ChainConn
         if (isChainConnector(endState)) {
             Vec3[] targetOffsetsWorld = getWorldAnchorOffsets(be.getLevel(), targetPos, endState, diff.scale(-1));
             for (int i = 0; i < 2; i++) {
-                endAnchors[i] = VSLinkUtil.Client.renderWorldVectorToLocal(be.getLevel(), selfPos, targetOffsetsWorld[i]).toVector3f();
+                endAnchors[i] = RenderMath.toVector3f(VSLinkUtil.Client.renderWorldVectorToLocal(be.getLevel(), selfPos, targetOffsetsWorld[i]));
             }
         }
         alignEndAnchors(localDiff, startAnchors, endAnchors);

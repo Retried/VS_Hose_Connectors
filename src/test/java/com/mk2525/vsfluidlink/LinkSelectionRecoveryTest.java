@@ -43,7 +43,7 @@ class LinkSelectionRecoveryTest {
     void missingSelectionRecoversAndConnectsWithAnEmptyHand(String blockName, String entityName, String channel) throws Exception {
         var level = mock(Level.class);
         var player = mock(Player.class);
-        when(player.level()).thenReturn(level);
+        when(player.getLevel()).thenReturn(level);
         when(player.getUUID()).thenReturn(java.util.UUID.randomUUID());
         when(player.getItemInHand(InteractionHand.MAIN_HAND)).thenReturn(ItemStack.EMPTY);
         when(level.isLoaded(any())).thenReturn(true);
@@ -73,9 +73,9 @@ class LinkSelectionRecoveryTest {
     @Test void switchingWorldsClearsSelection() {
         var player = mock(Player.class);
         when(player.getUUID()).thenReturn(java.util.UUID.randomUUID());
-        when(player.level()).thenReturn(mock(Level.class));
+        when(player.getLevel()).thenReturn(mock(Level.class));
         LinkSelection.set(player, "test", FIRST);
-        when(player.level()).thenReturn(mock(Level.class));
+        when(player.getLevel()).thenReturn(mock(Level.class));
         assertNull(LinkSelection.get(player, "test"));
     }
 }

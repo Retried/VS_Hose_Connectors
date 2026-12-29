@@ -1,13 +1,11 @@
 package com.mk2525.vsfluidlink.content.ElectricWireConnector;
 
-import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
+import com.simibubi.create.content.equipment.goggles.IHaveHoveringInformation;
 import com.mk2525.vsfluidlink.VsFluidLinkConfig;
 import com.mk2525.vsfluidlink.registry.ModBlockEntities;
 import com.mk2525.vsfluidlink.util.VSLinkUtil;
 import com.mk2525.vsfluidlink.compat.computercraft.ComputerCraftCompat;
 import com.mk2525.vsfluidlink.compat.computercraft.WiredConnection;
-import com.mk2525.vsfluidlink.compat.powergrid.PowerGridCompat;
-import com.mk2525.vsfluidlink.compat.tfmg.TfmgCompat;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.mojang.logging.LogUtils;
@@ -110,12 +108,6 @@ public class ElectricWireConnectorBlockEntity extends SmartBlockEntity implement
     }
 
     @Override
-    public void remove() {
-        PowerGridCompat.remove(this);
-        super.remove();
-    }
-
-    @Override
     public AABB getRenderBoundingBox() {
         return INFINITE_EXTENT_AABB;
     }
@@ -152,21 +144,12 @@ public class ElectricWireConnectorBlockEntity extends SmartBlockEntity implement
         
         if (!level.isClientSide) {
             level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
-            if (level.getServer() != null) {
-                if (level.getServer().isSameThread()) connectorLinkChanged();
-                else level.getServer().execute(this::connectorLinkChanged);
-            }
             WiredConnection connection = wiredConnection;
             if (connection != null && level.getServer() != null) {
                 if (level.getServer().isSameThread()) connection.linkChanged();
                 else level.getServer().execute(connection::linkChanged);
             }
         }
-    }
-
-    private void connectorLinkChanged() {
-        PowerGridCompat.linkChanged(this);
-        TfmgCompat.linkChanged(this);
     }
 
     public void refreshEnergyCapability() {
@@ -229,6 +212,7 @@ public class ElectricWireConnectorBlockEntity extends SmartBlockEntity implement
         }
 
         try {
+            if (VSLinkUtil.isWaitingForTarget(level, pos, blockEntity.targetPos)) return;
             ElectricWireConnectorBlockEntity targetLink = VSLinkUtil.findReciprocalLink(level, pos, blockEntity.targetPos, ElectricWireConnectorBlockEntity.class, ElectricWireConnectorBlockEntity::getTargetPos);
             if (targetLink == null) {
                 blockEntity.setTargetPos(null);
@@ -299,7 +283,6 @@ public class ElectricWireConnectorBlockEntity extends SmartBlockEntity implement
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ENERGY) {
-            if (TfmgCompat.usesNativePort(this, side)) return LazyOptional.empty();
             return energyHandler.cast();
         }
         WiredConnection connection = getWiredConnection();
@@ -356,7 +339,6 @@ public class ElectricWireConnectorBlockEntity extends SmartBlockEntity implement
 
     private static void transferWithAdjacent(Level level, BlockPos pos, ElectricWireConnectorBlockEntity blockEntity) {
         for (Direction direction : Direction.values()) {
-            if (TfmgCompat.usesNativePort(blockEntity, direction)) continue;
             BlockPos neighbourPos = pos.relative(direction);
             if (!level.isLoaded(neighbourPos)) {
                 continue;

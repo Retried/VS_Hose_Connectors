@@ -3,11 +3,11 @@ package com.mk2525.vsfluidlink.compat.computercraft;
 import com.mk2525.vsfluidlink.content.ElectricWireConnector.ElectricWireConnectorBlockEntity;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.ComputerCraftAPI;
-import dan200.computercraft.api.network.wired.WiredElement;
-import dan200.computercraft.api.network.wired.WiredNode;
-import dan200.computercraft.api.network.wired.WiredNetworkChange;
+import dan200.computercraft.api.network.wired.IWiredElement;
+import dan200.computercraft.api.network.wired.IWiredNode;
+import dan200.computercraft.api.network.wired.IWiredNetworkChange;
 import dan200.computercraft.api.network.Packet;
-import dan200.computercraft.api.network.PacketReceiver;
+import dan200.computercraft.api.network.IPacketReceiver;
 import com.mk2525.vsfluidlink.TestBootstrap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -33,11 +33,11 @@ import static org.mockito.Mockito.*;
 
 class CCWiredConnectionTest {
     private static MockedStatic<CapabilityManager> capabilities;
-    private static class Observer implements WiredElement, PacketReceiver {
+    private static class Observer implements IWiredElement, IPacketReceiver {
         final Map<String, IPeripheral> peripherals = new HashMap<>();
-        final WiredNode node = ComputerCraftAPI.createWiredNodeForElement(this);
+        final IWiredNode node = ComputerCraftAPI.createWiredNodeForElement(this);
         Packet lastPacket;
-        public WiredNode getNode() { return node; }
+        public IWiredNode getNode() { return node; }
         public Level getLevel() { return null; }
         public Vec3 getPosition() { return Vec3.ZERO; }
         public String getSenderID() { return "test"; }
@@ -45,7 +45,7 @@ class CCWiredConnectionTest {
         public boolean isInterdimensional() { return false; }
         public void receiveSameDimension(Packet packet, double distance) { lastPacket = packet; }
         public void receiveDifferentDimension(Packet packet) { lastPacket = packet; }
-        public void networkChanged(WiredNetworkChange change) {
+        public void networkChanged(IWiredNetworkChange change) {
             change.peripheralsRemoved().keySet().forEach(peripherals::remove);
             peripherals.putAll(change.peripheralsAdded());
         }
@@ -54,7 +54,7 @@ class CCWiredConnectionTest {
     @Test
     void removingNodeInvalidatesPublishedCapability() {
         var connection = connector();
-        Capability<WiredElement> requested = CapabilityManager.get(new CapabilityToken<>() {});
+        Capability<IWiredElement> requested = CapabilityManager.get(new CapabilityToken<>() {});
         var optional = connection.getCapability(requested);
         assertSame(connection, optional.orElse(null));
         var invalidated = new AtomicBoolean();

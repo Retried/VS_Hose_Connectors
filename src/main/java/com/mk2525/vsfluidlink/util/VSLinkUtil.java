@@ -1,5 +1,6 @@
 package com.mk2525.vsfluidlink.util;
 
+import com.mk2525.vsfluidlink.VsFluidLinkConfig;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,12 +11,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3d;
 import org.slf4j.Logger;
+import org.valkyrienskies.mod.common.VSGameUtilsKt;
 
 import java.lang.reflect.Method;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
@@ -23,8 +22,7 @@ import java.util.function.Function;
 
 public class VSLinkUtil {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Set<String> printedMethods = new HashSet<>();
-    private static final Set<String> printedQueryableMethods = new HashSet<>();
+    private static boolean shipLookupFailed = false;
     private static final Set<BlockEntity> LINK_BLOCK_ENTITIES = Collections.newSetFromMap(new WeakHashMap<>());
 
     public static void registerLinkBlockEntity(BlockEntity blockEntity) {
@@ -73,6 +71,16 @@ public class VSLinkUtil {
         return findReciprocalLink(level, selfPos, targetPos, type, targetGetter) != null;
     }
 
+    /**
+     * True while the other end is only unloaded, for example because the chunks of a ship load later than
+     * the world around it. The link must be kept then, unless the ship is already out of range.
+     */
+    public static boolean isWaitingForTarget(Level level, BlockPos selfPos, BlockPos targetPos) {
+        if (level.isLoaded(targetPos)) return false;
+        double maxDist = VsFluidLinkConfig.linkDisconnectionDistance();
+        return getWorldPos(level, selfPos).distanceToSqr(getWorldPos(level, targetPos)) <= maxDist * maxDist;
+    }
+
     private static <T extends BlockEntity> T getLinkedBlockEntity(Level level, BlockPos pos, Class<T> type) {
         if (level == null || pos == null || !level.isLoaded(pos)) {
             return null;
@@ -83,86 +91,17 @@ public class VSLinkUtil {
 
     private static Object getShipManagingPos(Level level, BlockPos pos) {
         if (level == null) return null;
-        
         try {
-            // 1. Try getShipObjectWorld
-            Method getShipObjectWorld = level.getClass().getMethod("getShipObjectWorld");
-            Object shipWorld = getShipObjectWorld.invoke(level);
-            
-            if (shipWorld != null) {
-                // Try getQueryableShipData
-                try {
-                    Method getQueryableShipData = shipWorld.getClass().getMethod("getQueryableShipData");
-                    Object queryableShipData = getQueryableShipData.invoke(shipWorld);
-                    
-                    if (queryableShipData != null) {
-                         int chunkX = pos.getX() >> 4;
-                         int chunkZ = pos.getZ() >> 4;
-
-                         // Try getShipDataFromChunkPos(int, int)
-                         try {
-                             Method getShipDataFromChunkPos = queryableShipData.getClass().getMethod("getShipDataFromChunkPos", int.class, int.class);
-                             return getShipDataFromChunkPos.invoke(queryableShipData, chunkX, chunkZ);
-                         } catch (NoSuchMethodException e) {
-                             // Try getByChunkPos(int, int)
-                             try {
-                                 Method getByChunkPos = queryableShipData.getClass().getMethod("getByChunkPos", int.class, int.class);
-                                 return getByChunkPos.invoke(queryableShipData, chunkX, chunkZ);
-                             } catch (NoSuchMethodException ex) {
-                                 // Debug: Print methods if still failing
-                                 if (!level.isClientSide) {
-                                     String className = queryableShipData.getClass().getName();
-                                     if (!printedQueryableMethods.contains(className)) {
-                                         printedQueryableMethods.add(className);
-                                         LOGGER.info("[VS Fluid Link DEBUG] Methods available in QueryableShipData (" + className + "):");
-                                         Arrays.stream(queryableShipData.getClass().getMethods())
-                                               .map(Method::getName)
-                                               .filter(name -> name.toLowerCase(Locale.ROOT).contains("ship") || name.toLowerCase(Locale.ROOT).contains("get"))
-                                               .forEach(name -> LOGGER.info(" - " + name));
-                                     }
-                                 }
-                             }
-                         }
-                    }
-                } catch (NoSuchMethodException e) {
-                    // Try getLoadedShips
-                    try {
-                        Method getLoadedShips = shipWorld.getClass().getMethod("getLoadedShips");
-                        Object loadedShips = getLoadedShips.invoke(shipWorld);
-                        
-                        // Try getShipManagingPos on loadedShips
-                        Method getShipManagingPosLoaded = loadedShips.getClass().getMethod("getShipManagingPos", BlockPos.class);
-                        return getShipManagingPosLoaded.invoke(loadedShips, pos);
-                    } catch (Exception ex) {
-                        // ignore
-                    }
-                }
+            // Called directly: listing the methods of VSGameUtilsKt by reflection fails on a
+            // dedicated server, because some of their signatures contain client classes.
+            return VSGameUtilsKt.getShipManagingPos(level, pos);
+        } catch (RuntimeException | LinkageError e) {
+            if (!shipLookupFailed) {
+                shipLookupFailed = true;
+                LOGGER.error("[VS Fluid Link] Failed to get ship for pos: " + pos, e);
             }
-
-            // 2. Fallback to direct methods on Level (just in case)
-            try {
-                Method getShipObjectManagingPos = level.getClass().getMethod("getShipObjectManagingPos", BlockPos.class);
-                return getShipObjectManagingPos.invoke(level, pos);
-            } catch (NoSuchMethodException e) {
-                // ignore
-            }
-
-        } catch (Exception e) {
-            LOGGER.error("[VS Fluid Link] Failed to get ship for pos: " + pos, e);
+            return null;
         }
-        
-        // Fallback to VSGameUtilsKt only on client side
-        if (level.isClientSide) {
-            try {
-                Class<?> vsGameUtilsClass = Class.forName("org.valkyrienskies.mod.common.VSGameUtilsKt");
-                Method getShipManagingPosKt = vsGameUtilsClass.getMethod("getShipManagingPos", Level.class, BlockPos.class);
-                return getShipManagingPosKt.invoke(null, level, pos);
-            } catch (Exception exc) {
-                // ignore
-            }
-        }
-        
-        return null;
     }
 
     public static Long getShipId(Level level, BlockPos pos) {

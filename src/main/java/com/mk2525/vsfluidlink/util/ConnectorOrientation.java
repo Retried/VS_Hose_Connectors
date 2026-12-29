@@ -26,7 +26,7 @@ public final class ConnectorOrientation {
         int dot = axis.getStepX() * direction.getStepX()
                 + axis.getStepY() * direction.getStepY()
                 + axis.getStepZ() * direction.getStepZ();
-        return Direction.fromDelta(
+        return Direction.fromNormal(
                 axis.getStepY() * direction.getStepZ() - axis.getStepZ() * direction.getStepY() + axis.getStepX() * dot,
                 axis.getStepZ() * direction.getStepX() - axis.getStepX() * direction.getStepZ() + axis.getStepY() * dot,
                 axis.getStepX() * direction.getStepY() - axis.getStepY() * direction.getStepX() + axis.getStepZ() * dot);
@@ -98,7 +98,7 @@ public final class ConnectorOrientation {
             var pos = context.getClickedPos();
             BlockState rotated = rotateAroundFace(state, context.getClickedFace());
             KineticBlockEntity.switchToBlockState(level, pos, rotated);
-            IWrenchable.playRotateSound(level, pos);
+            PICKUP.playRotateSound(level, pos);
         }
         return InteractionResult.SUCCESS;
     }

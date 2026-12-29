@@ -1,13 +1,13 @@
 package com.mk2525.vsfluidlink.client;
 
 import com.mk2525.vsfluidlink.VsFluidLinkConfig;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -22,6 +22,7 @@ public final class ServerConfigScreen extends Screen {
     private final Screen parent;
     private final List<Option> options;
     private final Map<Option, String> draft = new LinkedHashMap<>();
+    private final Map<AbstractWidget, Component> tooltips = new LinkedHashMap<>();
     private boolean buffers;
     private int page;
     private Button save;
@@ -94,13 +95,14 @@ public final class ServerConfigScreen extends Screen {
     @Override
     protected void init() {
         save = null;
+        tooltips.clear();
         page = Math.min(page, pageCount() - 1);
         int formWidth = Math.min(width - 32, 360);
         int left = (width - formWidth) / 2;
-        addRenderableWidget(Button.builder(text("general"), button -> changePage(false))
-                .bounds(left, 28, formWidth / 2 - 2, 20).build());
-        addRenderableWidget(Button.builder(text("buffers"), button -> changePage(true))
-                .bounds(left + formWidth / 2 + 2, 28, formWidth / 2 - 2, 20).build());
+        addRenderableWidget(new Button(left, 28, formWidth / 2 - 2, 20,
+                text("general"), button -> changePage(false)));
+        addRenderableWidget(new Button(left + formWidth / 2 + 2, 28, formWidth / 2 - 2, 20,
+                text("buffers"), button -> changePage(true)));
         if (canEdit() && !draft.isEmpty()) {
             int row = 0;
             for (Option option : visibleOptions()) {
@@ -116,37 +118,37 @@ public final class ServerConfigScreen extends Screen {
                         }
                     });
                 } else if (option.value() instanceof ForgeConfigSpec.EnumValue<?>) {
-                    addRenderableWidget(CycleButton.builder(VsFluidLinkConfig.WrenchRightClickAction::label)
+                    tooltips.put(addRenderableWidget(CycleButton.builder(VsFluidLinkConfig.WrenchRightClickAction::label)
                             .withValues(VsFluidLinkConfig.WrenchRightClickAction.values())
                             .withInitialValue(VsFluidLinkConfig.WrenchRightClickAction.valueOf(draft.get(option)))
                             .displayOnlyValue()
-                            .create(x, y, 90, 20, text(option.key()), (button, value) -> draft.put(option, value.name())))
-                            .setTooltip(Tooltip.create(text(option.key() + ".tooltip")));
+                            .create(x, y, 90, 20, text(option.key()), (button, value) -> draft.put(option, value.name()))),
+                            text(option.key() + ".tooltip"));
                 } else {
                     EditBox input = new EditBox(font, x, y, 90, 20, text(option.key()));
                     input.setMaxLength(32);
                     input.setValue(draft.get(option));
                     input.setResponder(value -> draft.put(option, value));
                     String tooltipKey = tooltipKey(option);
-                    if (tooltipKey != null) input.setTooltip(Tooltip.create(text(tooltipKey)));
+                    if (tooltipKey != null) tooltips.put(input, text(tooltipKey));
                     addRenderableWidget(input);
                 }
             }
             if (pageCount() > 1) {
-                Button previous = addRenderableWidget(Button.builder(Component.literal("<"), button -> turnPage(-1))
-                        .bounds(width / 2 - 62, height - 56, 24, 20)
-                        .tooltip(Tooltip.create(text("previous"))).build());
+                Button previous = addRenderableWidget(new Button(width / 2 - 62, height - 56, 24, 20,
+                        Component.literal("<"), button -> turnPage(-1)));
+                tooltips.put(previous, text("previous"));
                 previous.active = page > 0;
-                Button next = addRenderableWidget(Button.builder(Component.literal(">"), button -> turnPage(1))
-                        .bounds(width / 2 + 38, height - 56, 24, 20)
-                        .tooltip(Tooltip.create(text("next"))).build());
+                Button next = addRenderableWidget(new Button(width / 2 + 38, height - 56, 24, 20,
+                        Component.literal(">"), button -> turnPage(1)));
+                tooltips.put(next, text("next"));
                 next.active = page < pageCount() - 1;
             }
-            save = addRenderableWidget(Button.builder(text("save"), button -> saveChanges())
-                    .bounds(width / 2 - 102, height - 26, 100, 20).build());
+            save = addRenderableWidget(new Button(width / 2 - 102, height - 26, 100, 20,
+                    text("save"), button -> saveChanges()));
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
-                .bounds(width / 2 + 2, height - 26, 100, 20).build());
+        addRenderableWidget(new Button(width / 2 + 2, height - 26, 100, 20,
+                Component.translatable("gui.cancel"), button -> onClose()));
     }
 
     private void changePage(boolean buffers) {
@@ -202,24 +204,29 @@ public final class ServerConfigScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+    public void render(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+        renderBackground(poseStack);
         if (save != null) save.active = valid();
-        graphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+        drawCenteredString(poseStack, font, title, width / 2, 10, 0xFFFFFF);
         int formWidth = Math.min(width - 32, 360);
         int left = (width - formWidth) / 2;
         if (canEdit() && !draft.isEmpty()) {
             int row = 0;
             for (Option option : visibleOptions()) {
-                graphics.drawWordWrap(font, text(option.key()), left, 62 + row++ * 28, formWidth - 104, 0xFFFFFF);
+                font.drawWordWrap(text(option.key()), left, 62 + row++ * 28, formWidth - 104, 0xFFFFFF);
             }
-            if (pageCount() > 1) graphics.drawCenteredString(font,
+            if (pageCount() > 1) drawCenteredString(poseStack, font,
                     Component.literal((page + 1) + " / " + pageCount()), width / 2, height - 50, 0xFFFFFF);
-            if (buffers) graphics.drawCenteredString(font, text("restart"), width / 2, height - 80, 0xFFD080);
+            if (buffers) drawCenteredString(poseStack, font, text("restart"), width / 2, height - 80, 0xFFD080);
         } else {
-            graphics.drawWordWrap(font, text("unavailable"), left, 65, formWidth, 0xFFD080);
+            font.drawWordWrap(text("unavailable"), left, 65, formWidth, 0xFFD080);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.render(poseStack, mouseX, mouseY, partialTick);
+        for (var tooltip : tooltips.entrySet()) {
+            if (tooltip.getKey().isMouseOver(mouseX, mouseY)) {
+                renderTooltip(poseStack, font.split(tooltip.getValue(), 200), mouseX, mouseY);
+            }
+        }
     }
 
     @Override

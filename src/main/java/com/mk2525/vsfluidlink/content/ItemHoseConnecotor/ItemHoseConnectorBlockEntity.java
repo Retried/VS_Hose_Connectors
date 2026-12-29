@@ -161,6 +161,7 @@ public class ItemHoseConnectorBlockEntity extends KineticBlockEntity {
             if (checkCooldown-- <= 0) {
                 checkCooldown = 20; // 1秒に1回チェック
 
+                if (VSLinkUtil.isWaitingForTarget(level, worldPosition, targetPos)) return;
                 if (VSLinkUtil.findReciprocalLink(level, worldPosition, targetPos, ItemHoseConnectorBlockEntity.class, ItemHoseConnectorBlockEntity::getTargetPos) == null) {
                     setTargetPos(null);
                     return;

@@ -1,0 +1,65 @@
+name: Build and release (1.19.2)
+
+# Builds pull requests and pushes to ver/1.19.2-create-0.5.1. A push also creates
+# a release when mod_version has not been released yet.
+on:
+  push:
+    branches:
+      - 'ver/1.19.2-create-0.5.1'
+  pull_request:
+    branches:
+      - 'ver/1.19.2-create-0.5.1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Build
+        run: ./gradlew build --stacktrace
+
+      - name: Check the jar
+        run: |
+          version=$(sed -n 's/^mod_version *= *//p' gradle.properties | tr -d '[:space:]')
+          jar="output/vsHoseConnectors-$version-1.19.2.jar"
+          unzip -l "$jar" META-INF/mods.toml
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "JAR=$jar" >> "$GITHUB_ENV"
+
+      - name: Create release if the version is new
+        if: github.ref == 'refs/heads/ver/1.19.2-create-0.5.1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="1.19.2-$VERSION"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "$tag is already released, nothing to do. Change mod_version to publish a new version." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          awk -v v="## $VERSION" '$0 == v {p=1; next} /^## / {p=0} p' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section for $VERSION"
+            exit 1
+          fi
+
+          gh release create "$tag" "$JAR" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "VS Hose Connectors $VERSION for 1.19.2" --notes-file notes.md
+          echo "Released $tag" >> "$GITHUB_STEP_SUMMARY"

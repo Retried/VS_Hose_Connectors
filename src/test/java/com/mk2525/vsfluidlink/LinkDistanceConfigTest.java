@@ -81,7 +81,7 @@ class LinkDistanceConfigTest {
     void manualLinkingRespectsConfiguredMaxLinkDistance(String blockName, String entityName, String channel) throws Exception {
         var level = mock(Level.class);
         var player = mock(Player.class);
-        when(player.level()).thenReturn(level);
+        when(player.getLevel()).thenReturn(level);
         when(player.getUUID()).thenReturn(java.util.UUID.randomUUID());
         when(player.getItemInHand(InteractionHand.MAIN_HAND)).thenReturn(ItemStack.EMPTY);
         when(level.isLoaded(any())).thenReturn(true);

@@ -1,10 +1,10 @@
 modLoader="javafml"
-loaderVersion="[47,)"
+loaderVersion="[43,)"
 license="MIT"
 
 [[mods]]
 modId="vsfluidlink"
-version="0.2.3"
+version="${file.jarVersion}"
 displayName="VS Hose Connectors"
 authors="M_K2525"
 logoFile="icon.png"
@@ -14,50 +14,36 @@ Better transport between Valkyrien Skies ships.
 
 # 依存関係の定義
 [[dependencies.vsfluidlink]]
-    modId="tfmg"
-    mandatory=false
-    versionRange="[0,)"
-    ordering="AFTER"
-    side="BOTH"
-
-[[dependencies.vsfluidlink]]
     modId="computercraft"
     mandatory=false
-    versionRange="[1.120.2,)"
-    ordering="AFTER"
-    side="BOTH"
-
-[[dependencies.vsfluidlink]]
-    modId="powergrid"
-    mandatory=false
-    versionRange="[0.6.2,0.7.0)"
+    versionRange="[1.101.4,1.102)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.vsfluidlink]]
     modId="forge"
     mandatory=true
-    versionRange="[47,)"
+    versionRange="[43,44)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.vsfluidlink]]
     modId="minecraft"
     mandatory=true
-    versionRange="[1.20.1,)"
+    versionRange="[1.19.2]"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.vsfluidlink]]
     modId="create"
     mandatory=true
-    versionRange="[0.5.1,)"
+    versionRange="[0.5.1,0.6)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.vsfluidlink]]
     modId="valkyrienskies"
     mandatory=true
-    versionRange="[2.0.0,)"
+    versionRange="[2.4.12,)"
     ordering="AFTER"
     side="BOTH"

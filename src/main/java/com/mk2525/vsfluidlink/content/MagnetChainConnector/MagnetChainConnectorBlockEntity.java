@@ -80,6 +80,16 @@ public class MagnetChainConnectorBlockEntity extends KineticBlockEntity {
         boolean wasLinked = oldTarget != null;
         boolean isLinked = targetPos != null;
         
+        // Release the rotation while the old link still counts as a kinetic connection. Otherwise
+        // the driven end keeps its source and goes on rotating after the link is gone.
+        if (!level.isClientSide && wasLinked && !oldTarget.equals(targetPos)) {
+            boolean drivenByOldTarget = oldTarget.equals(source);
+            detachKinetics();
+            if (drivenByOldTarget) {
+                removeSource();
+            }
+        }
+
         this.targetPos = targetPos;
         setChanged();
         
@@ -100,13 +110,8 @@ public class MagnetChainConnectorBlockEntity extends KineticBlockEntity {
                 if (level.getBlockEntity(targetPos) instanceof MagnetChainConnectorBlockEntity targetBe) {
                     targetBe.attachKinetics();
                 }
-            } else {
-                detachKinetics();
-                if (oldTarget != null && level.isLoaded(oldTarget)) {
-                     if (level.getBlockEntity(oldTarget) instanceof MagnetChainConnectorBlockEntity oldTargetBe) {
-                         oldTargetBe.detachKinetics();
-                     }
-                 }
+            } else if (!isRemoved()) {
+                attachKinetics(); // Drive the remaining neighbours again
             }
         }
     }
@@ -275,6 +280,7 @@ public class MagnetChainConnectorBlockEntity extends KineticBlockEntity {
             if (checkCooldown-- <= 0) {
                 checkCooldown = 20;
 
+                if (VSLinkUtil.isWaitingForTarget(level, worldPosition, targetPos)) return;
                 MagnetChainConnectorBlockEntity targetConnector = VSLinkUtil.findReciprocalLink(level, worldPosition, targetPos, MagnetChainConnectorBlockEntity.class, MagnetChainConnectorBlockEntity::getTargetPos);
                 if (targetConnector == null) {
                     setTargetPos(null);

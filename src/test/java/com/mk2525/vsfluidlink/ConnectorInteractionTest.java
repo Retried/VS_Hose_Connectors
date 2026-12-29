@@ -71,7 +71,7 @@ class ConnectorInteractionTest {
         var player = mock(Player.class);
         when(player.mayBuild()).thenReturn(true);
         when(player.isCreative()).thenReturn(true);
-        when(player.level()).thenReturn(level);
+        when(player.getLevel()).thenReturn(level);
         when(player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
         when(player.getOffhandItem()).thenReturn(ItemStack.EMPTY);
         var inventory = mock(net.minecraft.world.entity.player.Inventory.class);
@@ -170,7 +170,7 @@ class ConnectorInteractionTest {
     @Test void connectorClickDoesNotConsumeWrenchGestureToClearSelection() {
         var level = mock(Level.class);
         var player = mock(Player.class);
-        when(player.level()).thenReturn(level);
+        when(player.getLevel()).thenReturn(level);
         when(player.getUUID()).thenReturn(java.util.UUID.randomUUID());
         var state = mock(BlockState.class);
         when(state.hasProperty(ConnectorOrientation.ROLL)).thenReturn(true);
@@ -189,7 +189,7 @@ class ConnectorInteractionTest {
     @Test void sneakWrenchInAirStillClearsSelection() {
         var level = mock(Level.class);
         var player = mock(Player.class);
-        when(player.level()).thenReturn(level);
+        when(player.getLevel()).thenReturn(level);
         when(player.position()).thenReturn(net.minecraft.world.phys.Vec3.ZERO);
         when(player.getUUID()).thenReturn(java.util.UUID.randomUUID());
         when(player.isShiftKeyDown()).thenReturn(true);

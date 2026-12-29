@@ -1,6 +1,7 @@
 package com.mk2525.vsfluidlink.content.ItemMagnetHoseConnector;
 
 import com.mk2525.vsfluidlink.registry.ModBlocks;
+import com.mk2525.vsfluidlink.util.RenderMath;
 import com.mk2525.vsfluidlink.util.VSLinkUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -8,8 +9,8 @@ import com.mojang.logging.LogUtils;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
-import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SuperByteBuffer;
+import com.simibubi.create.foundation.render.CachedBufferer;
+import com.simibubi.create.foundation.render.SuperByteBuffer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
@@ -24,8 +25,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.model.data.ModelData;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
+import com.mojang.math.Matrix4f;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
 
@@ -49,13 +49,14 @@ public class ItemMagnetHoseConnectorRenderer extends KineticBlockEntityRenderer<
         // Render shaft
         BlockState shaftState = getRenderedBlockState(be);
         if (shaftState != null) {
-            SuperByteBuffer superByteBuffer = CachedBuffers.block(shaftState);
+            SuperByteBuffer superByteBuffer = CachedBufferer.block(shaftState);
             standardKineticRotationTransform(superByteBuffer, be, light).renderInto(poseStack, bufferSource.getBuffer(RenderType.solid()));
         }
         
         BlockPos selfPos = be.getBlockPos();
         BlockPos targetPos = be.getTargetPos();
         if (targetPos == null) return;
+        if (be.getLevel().getBlockEntity(targetPos) == null) return; // The other end is not loaded yet
 
         if (selfPos.getX() > targetPos.getX() ||
            (selfPos.getX() == targetPos.getX() && selfPos.getY() > targetPos.getY()) ||
@@ -93,7 +94,7 @@ public class ItemMagnetHoseConnectorRenderer extends KineticBlockEntityRenderer<
             if (endState.getBlock() instanceof ItemMagnetHoseConnectorBlock) {
                 Vec3 targetOffsetWorld = getOffsetFor(be.getLevel(), targetPos, endState);
                 if (selfShip != null) {
-                    endOffset = transformVector(targetOffsetWorld, selfShip, true).toVector3f(); // worldToShip
+                    endOffset = RenderMath.toVector3f(transformVector(targetOffsetWorld, selfShip, true)); // worldToShip
                 } else {
                     endOffset = new Vector3f((float)targetOffsetWorld.x, (float)targetOffsetWorld.y, (float)targetOffsetWorld.z);
                 }
@@ -182,7 +183,7 @@ public class ItemMagnetHoseConnectorRenderer extends KineticBlockEntityRenderer<
         
         Vector3f direction = hoseVec.normalize();
         Vector3f up = new Vector3f(0, 1, 0);
-        ms.mulPose(new Quaternionf().rotationTo(up, direction));
+        ms.mulPose(RenderMath.rotationTo(up, direction));
         
         ms.translate(-0.5, -0.5, -0.5);
         

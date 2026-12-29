@@ -56,6 +56,16 @@ public class ChainConnectorBlockEntity extends KineticBlockEntity {
         boolean wasLinked = oldTarget != null;
         boolean isLinked = targetPos != null;
         
+        // Release the rotation while the old link still counts as a kinetic connection. Otherwise
+        // the driven end keeps its source and goes on rotating after the link is gone.
+        if (!level.isClientSide && wasLinked && !oldTarget.equals(targetPos)) {
+            boolean drivenByOldTarget = oldTarget.equals(source);
+            detachKinetics();
+            if (drivenByOldTarget) {
+                removeSource();
+            }
+        }
+
         this.targetPos = targetPos;
         setChanged();
         
@@ -76,19 +86,8 @@ public class ChainConnectorBlockEntity extends KineticBlockEntity {
                     // 相手側も更新
                     targetBe.attachKinetics();
                 }
-            } else {
-                detachKinetics(); // 一度切り離す
-                // 再接続のために少し遅延させるか、あるいは即座に再アタッチするか
-                // ここでは単純にdetachして、tickで再チェックされるのを待つか、
-                // あるいはattachKineticsを呼ぶと、接続先がない状態で再構築される。
-                // ただし、removeSource()なども必要かもしれない。
-                
-                if (oldTarget != null && level.isLoaded(oldTarget)) {
-                    if (level.getBlockEntity(oldTarget) instanceof ChainConnectorBlockEntity oldTargetBe) {
-                         oldTargetBe.detachKinetics();
-                         // oldTargetBe.attachKinetics(); // 必要なら
-                    }
-                }
+            } else if (!isRemoved()) {
+                attachKinetics(); // Drive the remaining neighbours again
             }
         }
     }
@@ -251,6 +250,7 @@ public class ChainConnectorBlockEntity extends KineticBlockEntity {
             if (checkCooldown-- <= 0) {
                 checkCooldown = 20;
 
+                if (VSLinkUtil.isWaitingForTarget(level, worldPosition, targetPos)) return;
                 if (VSLinkUtil.findReciprocalLink(level, worldPosition, targetPos, ChainConnectorBlockEntity.class, ChainConnectorBlockEntity::getTargetPos) == null) {
                     setTargetPos(null);
                     return;

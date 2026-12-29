@@ -144,7 +144,7 @@ public class HoseConnectorBlock extends BaseEntityBlock implements IWrenchable {
                 tag.put("LinkPos", net.minecraft.nbt.NbtUtils.writeBlockPos(pos));
                 LinkSelection.set(player, LINK_SELECTION_CHANNEL, pos);
                 player.displayClientMessage(Component.translatable("vsfluidlink.message.first_pos_selected", pos.toShortString()), true);
-                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK, SoundSource.BLOCKS, 1.0f, 1.0f);
             } else {
                 BlockPos firstPos = net.minecraft.nbt.NbtUtils.readBlockPos(tag.getCompound("LinkPos"));
                 
@@ -159,7 +159,7 @@ public class HoseConnectorBlock extends BaseEntityBlock implements IWrenchable {
                 double maxDist = VsFluidLinkConfig.maxLinkDistance();
                 if (pos1.distanceToSqr(pos2) > maxDist * maxDist) {
                     player.displayClientMessage(Component.translatable("vsfluidlink.message.distance_too_far"), true);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS, SoundSource.BLOCKS, 1.0f, 1.0f);
                     tag.remove("LinkPos");
                     LinkSelection.clear(player, LINK_SELECTION_CHANNEL);
                     return InteractionResult.SUCCESS;
@@ -173,7 +173,7 @@ public class HoseConnectorBlock extends BaseEntityBlock implements IWrenchable {
 
                 if (isWorldToWorld && VsFluidLinkConfig.SERVER.restrictWorldToWorldConnection.get()) {
                     player.displayClientMessage(Component.translatable("vsfluidlink.message.world_to_world_restricted"), true);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS, SoundSource.BLOCKS, 1.0f, 1.0f);
                     tag.remove("LinkPos");
                     LinkSelection.clear(player, LINK_SELECTION_CHANNEL);
                     return InteractionResult.SUCCESS;
@@ -181,7 +181,7 @@ public class HoseConnectorBlock extends BaseEntityBlock implements IWrenchable {
 
                 if (isIntraShip && VsFluidLinkConfig.SERVER.restrictIntraShipConnection.get()) {
                     player.displayClientMessage(Component.translatable("vsfluidlink.message.intra_ship_restricted"), true);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS, SoundSource.BLOCKS, 1.0f, 1.0f);
                     tag.remove("LinkPos");
                     LinkSelection.clear(player, LINK_SELECTION_CHANNEL);
                     return InteractionResult.SUCCESS;

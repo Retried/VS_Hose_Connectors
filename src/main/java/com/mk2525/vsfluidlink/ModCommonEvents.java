@@ -35,7 +35,7 @@ public class ModCommonEvents {
 
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        BlockPos soundPos = BlockPos.containing(event.getEntity().position());
+        BlockPos soundPos = new BlockPos(event.getEntity().position());
         if (tryClearSelection(event.getEntity(), event.getLevel(), soundPos, event.getHand())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
@@ -65,7 +65,7 @@ public class ModCommonEvents {
         }
 
         player.displayClientMessage(Component.translatable("vsfluidlink.message.selection_cleared"), true);
-        level.playSound(null, soundPos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 1.0f, 1.0f);
+        level.playSound(null, soundPos, SoundEvents.NOTE_BLOCK_BASS, SoundSource.BLOCKS, 1.0f, 1.0f);
         return true;
     }
 }

@@ -1,6 +1,6 @@
 package com.mk2525.vsfluidlink.content.HoseConnector;
 
-import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
+import com.simibubi.create.content.equipment.goggles.IHaveHoveringInformation;
 import com.mk2525.vsfluidlink.VsFluidLinkConfig;
 import com.mk2525.vsfluidlink.registry.ModBlockEntities;
 import com.mk2525.vsfluidlink.util.VSLinkUtil;
@@ -141,6 +141,7 @@ public class HoseConnectorBlockEntity extends BlockEntity implements IHaveHoveri
         }
 
         try {
+            if (VSLinkUtil.isWaitingForTarget(level, pos, blockEntity.targetPos)) return;
             HoseConnectorBlockEntity targetLink = VSLinkUtil.findReciprocalLink(level, pos, blockEntity.targetPos, HoseConnectorBlockEntity.class, HoseConnectorBlockEntity::getTargetPos);
             if (targetLink == null) {
                 blockEntity.setTargetPos(null);

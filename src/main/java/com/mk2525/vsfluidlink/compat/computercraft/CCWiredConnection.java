@@ -4,8 +4,8 @@ import com.mk2525.vsfluidlink.VsFluidLinkConfig;
 import com.mk2525.vsfluidlink.content.ElectricWireConnector.ElectricWireConnectorBlockEntity;
 import com.mk2525.vsfluidlink.util.VSLinkUtil;
 import dan200.computercraft.api.ComputerCraftAPI;
-import dan200.computercraft.api.network.wired.WiredElement;
-import dan200.computercraft.api.network.wired.WiredNode;
+import dan200.computercraft.api.network.wired.IWiredElement;
+import dan200.computercraft.api.network.wired.IWiredNode;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.Capability;
@@ -15,11 +15,11 @@ import net.minecraftforge.common.util.LazyOptional;
 import org.jetbrains.annotations.Nullable;
 
 /** Loaded only when CC is present. Adjacent CC cable/modem nodes manage cable edges. */
-final class CCWiredConnection implements WiredConnection, WiredElement {
-    private static final Capability<WiredElement> WIRED_ELEMENT = CapabilityManager.get(new CapabilityToken<>() {});
+final class CCWiredConnection implements WiredConnection, IWiredElement {
+    private static final Capability<IWiredElement> WIRED_ELEMENT = CapabilityManager.get(new CapabilityToken<>() {});
     private final ElectricWireConnectorBlockEntity owner;
-    private final WiredNode node;
-    private final LazyOptional<WiredElement> capability = LazyOptional.of(() -> this);
+    private final IWiredNode node;
+    private final LazyOptional<IWiredElement> capability = LazyOptional.of(() -> this);
     private @Nullable CCWiredConnection peer;
     private long nextCheck;
     private boolean removed;
@@ -35,7 +35,7 @@ final class CCWiredConnection implements WiredConnection, WiredElement {
     }
 
     @Override
-    public WiredNode getNode() { return node; }
+    public IWiredNode getNode() { return node; }
 
     @Override
     public Level getLevel() { return owner.getLevel(); }

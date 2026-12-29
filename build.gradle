@@ -1,34 +1,28 @@
-buildscript {
-    repositories {
-        maven { url = 'https://maven.minecraftforge.net' }
-        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
-        mavenCentral()
-    }
-    dependencies {
-        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.0.+', changing: true
-    }
-}
-
 plugins {
     id 'eclipse'
-    id 'maven-publish'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
-apply plugin: 'net.minecraftforge.gradle'
 
-version = '0.2.3-1.20.1'
+version = "${mod_version}-${minecraft_version}"
 group = 'com.mk2525.vsfluidlink'
-archivesBaseName = 'vsHoseConnectors'
+base {
+    archivesName = 'vsHoseConnectors'
+}
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
-    mappings channel: 'official', version: '1.20.1'
+    mappings channel: 'official', version: minecraft_version
 
     runs {
-        client {
+        configureEach {
             workingDirectory project.file('run')
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
+            // Valkyrien Skies and Create ship refmaps for the obfuscated names
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
 
             mods {
                 vsHoseConnector {
@@ -37,96 +31,79 @@ minecraft {
             }
         }
 
-        server {
-            workingDirectory project.file('run')
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
+        client {
+        }
 
-            mods {
-                vsHoseConnector {
-                    source sourceSets.main
-                }
-            }
+        server {
+            args '--nogui'
         }
     }
 }
 
 repositories {
     maven {
-        url = 'https://api.modrinth.com/maven'
-        content { includeGroup 'maven.modrinth' }
+        name = 'modmaven' // Create, Flywheel, Registrate
+        url = 'https://modmaven.dev/'
     }
     maven {
-        url = 'https://maven.architectury.dev'
-        content { includeGroup 'dev.architectury' }
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
     }
-    maven {
-        url = 'https://maven.squiddev.cc'
-        content { includeGroup 'cc.tweaked' }
+    ivy {
+        name = 'Valkyrien Skies 2 for 1.19.2'
+        url = 'https://github.com/Retried/Valkyrien-Skies-2/releases/download/'
+        patternLayout { artifact "${minecraft_version}-[revision]/valkyrienskies-119-[revision].[ext]" }
+        metadataSources { artifact() }
+        content { includeModule 'valkyrienskies', 'valkyrienskies-119' }
     }
     mavenCentral()
-    maven {
-        name = 'tterrag maven'
-        url = 'https://maven.tterrag.com/'
+}
+
+configurations {
+    valkyrienSkiesJar { transitive = false }
+}
+
+// The Valkyrien Skies jar and the API that is nested in it. Only used to compile and to run the tests.
+def valkyrienSkiesApi = tasks.register('extractValkyrienSkiesApi', Sync) {
+    from({ configurations.valkyrienSkiesJar })
+    from({ configurations.valkyrienSkiesJar.collect { zipTree(it) } }) {
+        include 'META-INF/jars/api-*.jar', 'META-INF/jars/util-*.jar'
+        eachFile { path = name }
+        includeEmptyDirs = false
     }
-    maven {
-        url "https://cursemaven.com"
-        content {
-            includeGroup "curse.maven"
-        }
-    }
-    maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
-    maven { url = "https://maven.ithundxr.dev/mirror" } // Registrate
-    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // ForgeConfigAPIPort
+    into layout.buildDirectory.dir('valkyrienSkiesApi')
 }
 
 dependencies {
-    // Original TFMG 1.0.2f for Forge 1.20.1 (not the NeoForge release with the same version).
-    compileOnly fg.deobf('maven.modrinth:create-tfmg:ZNOx0jhg')
-    testImplementation fg.deobf('maven.modrinth:create-tfmg:ZNOx0jhg')
-    if (providers.gradleProperty('withTFMG').map { it.toBoolean() }.getOrElse(false)) {
-        runtimeOnly fg.deobf('maven.modrinth:create-tfmg:ZNOx0jhg')
-    }
-    // Pin the Forge release ID: the version string is shared with NeoForge.
-    compileOnly fg.deobf('maven.modrinth:power-grid:CBWW1upo')
-    testImplementation fg.deobf('maven.modrinth:power-grid:CBWW1upo')
-    testImplementation 'org.ejml:ejml-simple:0.44.0'
-    if (providers.gradleProperty('withPowerGrid').map { it.toBoolean() }.getOrElse(false)) {
-        runtimeOnly fg.deobf('maven.modrinth:power-grid:CBWW1upo')
-        runtimeOnly fg.deobf('dev.architectury:architectury-forge:9.2.14')
-    }
-    compileOnly fg.deobf('cc.tweaked:cc-tweaked-1.20.1-forge-api:1.120.2')
-    testImplementation fg.deobf('cc.tweaked:cc-tweaked-1.20.1-forge-api:1.120.2')
-    testImplementation 'cc.tweaked:cc-tweaked-1.20.1-core-api:1.120.2'
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    implementation fg.deobf("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    implementation fg.deobf("com.jozufozu.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
+    implementation fg.deobf("com.tterrag.registrate:Registrate:${registrate_version}")
+
+    valkyrienSkiesJar "valkyrienskies:valkyrienskies-119:${valkyrien_skies_version}@jar"
+    compileOnly fileTree(valkyrienSkiesApi.map { it.destinationDir }) { builtBy valkyrienSkiesApi }
+    // Bundled with Valkyrien Skies
+    compileOnly 'org.joml:joml:1.10.5'
+    testImplementation 'org.joml:joml:1.10.5'
+
+    // CC: Tweaked 1.101.4, the last version for 1.19.2
+    compileOnly fg.deobf('curse.maven:cc-tweaked-282001:5005332')
+    testImplementation fg.deobf('curse.maven:cc-tweaked-282001:5005332')
+
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
     testImplementation 'org.mockito:mockito-core:5.14.2'
-    if (providers.gradleProperty('withComputerCraft').map { it.toBoolean() }.getOrElse(false)) {
-        runtimeOnly fg.deobf('cc.tweaked:cc-tweaked-1.20.1-forge:1.120.2')
-    }
-    minecraft 'net.minecraftforge:forge:1.20.1-47.4.13'
+}
 
-    // Create (IWrenchableの実装などでコード内で直接参照しているため必須)
-    implementation(fg.deobf("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false })
-    implementation(fg.deobf("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}"))
-    compileOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}"))
-    runtimeOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}"))
-    implementation(fg.deobf("com.tterrag.registrate:Registrate:${registrate_version}"))
-    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
-    implementation("io.github.llamalad7:mixinextras-forge:0.4.1")
-
-    // Valkyrien Skies 2 & Kotlin for Forge
-    // リフレクションを使用するため、コンパイル時の依存関係からは削除しました。
-    // これにより "Could not resolve" エラーを回避します。
-    // 実行時（ゲーム起動時）には、ModsフォルダにこれらのModを入れてください。
-    
-    // JOML (Vector3d用)
-    implementation "org.joml:joml:1.10.5"
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
 
 test {
     useJUnitPlatform()
     workingDir layout.buildDirectory.get().asFile
-    systemProperty 'withComputerCraft', providers.gradleProperty('withComputerCraft').getOrElse('false')
+    systemProperty 'withComputerCraft', 'true'
 }
 
 jar {
@@ -136,10 +113,10 @@ jar {
                 "Specification-Vendor"    : "mk2525",
                 "Specification-Version"   : "1",
                 "Implementation-Title"    : project.name,
-                "Implementation-Version"  : project.jar.archiveVersion,
-                "Implementation-Vendor"   : "mk2525",
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+                "Implementation-Version"  : mod_version,
+                "Implementation-Vendor"   : "mk2525"
         ])
     }
     destinationDirectory.set(file("${rootDir}/output"))
+    finalizedBy 'reobfJar'
 }

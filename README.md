@@ -1,3 +1,7 @@
+> [!NOTE]
+> This branch is an unofficial port to Minecraft 1.19.2 (Forge 43.5.2, Create 0.5.1.i, [Valkyrien Skies 2.4.12 for 1.19.2](https://github.com/Retried/Valkyrien-Skies-2)).
+> The original mod by M_K2525 is at https://github.com/M-K2525/VS_Hose_Connectors. See [CHANGELOG.md](CHANGELOG.md) for the differences.
+
 ## You can download the mod from one of the following
 
 https://modrinth.com/mod/vs-hose-connectors

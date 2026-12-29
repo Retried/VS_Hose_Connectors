@@ -2,6 +2,7 @@ package com.mk2525.vsfluidlink.content.ElectricMagnetWireConnector;
 
 import com.mk2525.vsfluidlink.content.HoseConnector.HoseConnectorBlockEntity;
 import com.mk2525.vsfluidlink.registry.ModBlocks;
+import com.mk2525.vsfluidlink.util.RenderMath;
 import com.mk2525.vsfluidlink.util.VSLinkUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -21,8 +22,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.model.data.ModelData;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
+import com.mojang.math.Matrix4f;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
 
@@ -45,6 +45,7 @@ public class ElectricMagnetWireConnectorRenderer implements BlockEntityRenderer<
         BlockPos selfPos = be.getBlockPos();
         BlockPos targetPos = be.getTargetPos();
         if (targetPos == null) return;
+        if (be.getLevel().getBlockEntity(targetPos) == null) return; // The other end is not loaded yet
 
         if (selfPos.getX() > targetPos.getX() ||
            (selfPos.getX() == targetPos.getX() && selfPos.getY() > targetPos.getY()) ||
@@ -82,7 +83,7 @@ public class ElectricMagnetWireConnectorRenderer implements BlockEntityRenderer<
             if (endState.getBlock() instanceof ElectricMagnetWireConnectorBlock) {
                 Vec3 targetOffsetWorld = getOffsetFor(be.getLevel(), targetPos, endState);
                 if (selfShip != null) {
-                    endOffset = transformVector(targetOffsetWorld, selfShip, true).toVector3f(); // worldToShip
+                    endOffset = RenderMath.toVector3f(transformVector(targetOffsetWorld, selfShip, true)); // worldToShip
                 } else {
                     endOffset = new Vector3f((float)targetOffsetWorld.x, (float)targetOffsetWorld.y, (float)targetOffsetWorld.z);
                 }
@@ -166,7 +167,7 @@ public class ElectricMagnetWireConnectorRenderer implements BlockEntityRenderer<
         
         Vector3f direction = hoseVec.normalize();
         Vector3f up = new Vector3f(0, 1, 0);
-        ms.mulPose(new Quaternionf().rotationTo(up, direction));
+        ms.mulPose(RenderMath.rotationTo(up, direction));
         
         ms.translate(-0.5, -0.5, -0.5);
         

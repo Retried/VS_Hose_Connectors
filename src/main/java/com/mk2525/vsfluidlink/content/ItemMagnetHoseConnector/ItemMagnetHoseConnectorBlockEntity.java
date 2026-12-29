@@ -202,6 +202,8 @@ public class ItemMagnetHoseConnectorBlockEntity extends KineticBlockEntity {
                     return;
                 }
 
+                if (VSLinkUtil.isWaitingForTarget(level, worldPosition, targetPos)) return;
+
             ItemMagnetHoseConnectorBlockEntity targetLink = VSLinkUtil.findReciprocalLink(level, worldPosition, targetPos, ItemMagnetHoseConnectorBlockEntity.class, ItemMagnetHoseConnectorBlockEntity::getTargetPos);
             if (targetLink == null) {
                 disconnect();

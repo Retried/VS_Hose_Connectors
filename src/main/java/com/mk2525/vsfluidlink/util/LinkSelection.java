@@ -19,7 +19,7 @@ public class LinkSelection {
         Key key = new Key(player.getUUID(), channel);
         Selection selection = SELECTED.get(key);
         if (selection == null) return null;
-        if (selection.level().get() != player.level()) {
+        if (selection.level().get() != player.getLevel()) {
             SELECTED.remove(key, selection);
             return null;
         }
@@ -28,7 +28,7 @@ public class LinkSelection {
 
     public static BlockPos getValid(Player player, String channel, Class<? extends BlockEntity> type) {
         BlockPos pos = get(player, channel);
-        if (pos != null && (!player.level().isLoaded(pos) || !type.isInstance(player.level().getBlockEntity(pos)))) {
+        if (pos != null && (!player.getLevel().isLoaded(pos) || !type.isInstance(player.getLevel().getBlockEntity(pos)))) {
             clear(player, channel);
             return null;
         }
@@ -36,7 +36,7 @@ public class LinkSelection {
     }
 
     public static void set(Player player, String channel, BlockPos pos) {
-        SELECTED.put(new Key(player.getUUID(), channel), new Selection(pos.immutable(), new WeakReference<>(player.level())));
+        SELECTED.put(new Key(player.getUUID(), channel), new Selection(pos.immutable(), new WeakReference<>(player.getLevel())));
     }
 
     public static void clear(Player player, String channel) {
