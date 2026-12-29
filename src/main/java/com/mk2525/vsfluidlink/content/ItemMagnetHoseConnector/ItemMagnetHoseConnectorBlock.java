@@ -87,6 +87,7 @@ public class ItemMagnetHoseConnectorBlock extends DirectionalKineticBlock implem
         if (!state.is(newState.getBlock())) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof ItemMagnetHoseConnectorBlockEntity linkBe) {
+                if (!level.isClientSide) linkBe.inventory.dropContents(level, pos);
                 BlockPos targetPos = linkBe.getTargetPos();
                 if (targetPos != null) {
                     VSLinkUtil.clearReciprocalLink(level, pos, targetPos, ItemMagnetHoseConnectorBlockEntity.class, ItemMagnetHoseConnectorBlockEntity::getTargetPos, ItemMagnetHoseConnectorBlockEntity::setTargetPos);

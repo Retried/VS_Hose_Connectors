@@ -1,9 +1,12 @@
 package com.mk2525.vsfluidlink.util;
 
 import com.mk2525.vsfluidlink.VsFluidLinkConfig;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 
@@ -63,6 +66,16 @@ public class ConnectorItemBuffer extends ItemStackHandler {
             if (remaining.getCount() != stack.getCount()) {
                 setStackInSlot(slot, remaining);
             }
+        }
+    }
+
+    /** Empties the buffer into the world, including overflow slots left by a smaller configured size. */
+    public void dropContents(Level level, BlockPos pos) {
+        for (int slot = 0; slot < getSlots(); slot++) {
+            ItemStack stack = getStackInSlot(slot);
+            if (stack.isEmpty()) continue;
+            setStackInSlot(slot, ItemStack.EMPTY);
+            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
         }
     }
 }

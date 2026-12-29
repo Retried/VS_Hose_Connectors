@@ -1,5 +1,9 @@
 # Changelog (Minecraft 1.19.2)
 
+## 0.2.4
+
+- Fixed: breaking an Item Hose Connector or an Item Magnet Hose Connector deleted the items in its buffer. They now drop.
+
 ## 0.2.3
 
 VS Hose Connectors 0.2.3 for Minecraft 1.19.2, ported from the 1.20.1 version.
